@@ -72,7 +72,7 @@ Email ke baghair bhi naya user aa sakta hai: "Naya account" ya "Password bhool g
 
 ## Internet par
 
-`BASE_PATH=/bijli-buddy/ npm run build` se bana hua `dist` GitHub ki `gh-pages` branch par jata hai: https://ahmedmemon12345.github.io/bijli-buddy/ . Doosri host par pata `VITE_SITE_URL` mein dein.
+Asal pata: https://bijli-buddy-sage.vercel.app . Vercel is repo ki `main` branch se juda hai: push karte hi naya code khud lag jata hai. Electrician ke link bhi isi pate se bante hain; pata badle to Vercel mein `VITE_SITE_URL` likhein.
 
 ## Bill ka safar
 
