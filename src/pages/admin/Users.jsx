@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BellRing, Download, Search, UserPlus } from 'lucide-react';
-import { fetchOverview } from '../../lib/admin.js';
+import { fetchOverview, fetchRequests } from '../../lib/admin.js';
 import { todayISO } from '../../lib/calc.js';
 import { downloadCsv, fmtDate, num, rs } from '../../lib/format.js';
 import { Dialog, Field, Table, useMore } from '../../components/ui.jsx';
+import { useLive } from '../../lib/complaints.js';
 import { NewUser } from './Accounts.jsx';
+import Requests from './Requests.jsx';
 import { Waiting, nameOf, useLoad } from './parts.jsx';
 
 const FILTERS = [
@@ -16,7 +18,9 @@ const FILTERS = [
 ];
 
 export default function Users() {
-  const { data: users, error, reload } = useLoad(fetchOverview, 'all');
+  const { data, error, reload } = useLoad(async () => { const [list, requests] = await Promise.all([fetchOverview(), fetchRequests()]); return { users: list, requests }; }, 'all');
+  const users = data?.users;
+  useLive(reload);
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState(0);
   const [adding, setAdding] = useState(false);
@@ -34,6 +38,7 @@ export default function Users() {
         <button className="btn quiet" onClick={csv}><Download size={19} aria-hidden />Excel ke liye CSV</button>
         <button className="btn" onClick={() => setAdding(true)}><UserPlus size={19} aria-hidden />User banayein</button></div></div>
       {adding && <Dialog title="Naya user" onClose={() => setAdding(false)}><NewUser onCreated={reload} onDone={() => setAdding(false)} /></Dialog>}
+      <Requests requests={data.requests} users={users} reload={reload} />
       <dl className="facts panel big">
         <div><dt>Users</dt><dd>{num(users.length)}</dd></div>
         <div><dt>Clear hone wali raqam</dt><dd>{rs(users.reduce((s, u) => s + u.unpaid, 0))}</dd></div>

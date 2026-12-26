@@ -75,7 +75,7 @@ function parseTime(s) {
   if (h === 24 && min === 0) h = 0;
   return h > 23 || min > 59 ? null : `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
 }
-// Har line: Area, Shehar, Din, Shuru, Khatam
+// Har line: Area, Shehar, Din, Shuru, Khatam, aur marzi se Feeder
 export function parseSchedule(text) {
   const rows = [];
   const errors = [];
@@ -83,14 +83,14 @@ export function parseSchedule(text) {
     if (!line.trim()) return;
     const cells = line.split(/\t|,/).map((c) => c.trim().replace(/^"|"$/g, ''));
     if (i === 0 && /^area$/i.test(cells[0])) return;
-    const [area, city, d, s, e] = cells;
+    const [area, city, d, s, e, feeder = ''] = cells;
     const days = d && parseDays(d);
     const start = s && parseTime(s);
     const end = e && parseTime(e);
-    const bad = cells.length !== 5 ? '5 khane hone chahiyein' : !area ? 'area ka naam nahi' : !days ? `din samajh nahi aaya (${d})`
+    const bad = cells.length < 5 || cells.length > 6 ? '5 ya 6 khane hone chahiyein' : !area ? 'area ka naam nahi' : !days ? `din samajh nahi aaya (${d})`
       : !start || !end ? 'waqt samajh nahi aaya' : start === end ? 'shuru aur khatam ek hi waqt hai' : null;
     if (bad) errors.push(`Line ${i + 1}: ${bad}`);
-    else rows.push({ area: area.slice(0, 80), city: city.slice(0, 60), days, start, end });
+    else rows.push({ area: area.slice(0, 80), city: city.slice(0, 60), days, start, end, feeder: feeder.slice(0, 80) });
   });
   return { rows, errors };
 }

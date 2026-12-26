@@ -1,13 +1,13 @@
 {
   "name": "bijli-buddy",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test tests/calc.test.js tests/outage.test.js"
+    "test": "node --test tests/calc.test.js tests/outage.test.js tests/guide.test.js tests/agent.test.js"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",

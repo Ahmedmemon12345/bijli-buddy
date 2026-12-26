@@ -10,24 +10,25 @@ export function TimeField({ value, onChange }) {
   );
 }
 const COPY = {
-  accept: ['Shikayat qabool karein', 'User ko jawab', 'Shikayat qabool ho gayi.', true],
+  accept: ['Kaam qabool karein', 'User ko jawab', 'Kaam qabool ho gaya.', true],
+  decline: ['Admin ko wapas karein', 'Wajah', 'Kaam admin ko wapas bhej diya.', false],
   start: ['Kaam shuru karein', 'User ko jawab', 'Kaam shuru likh diya.', true],
   note: ['Jawab bhejein', 'Jawab', 'Jawab bhej diya.', true],
   done: ['Hal ho gayi likhein', 'Masla kaise hal hua', 'Shikayat hal ho gayi.', false],
   reopen: ['Dobara kholein', 'Masla abhi kya hai', 'Shikayat dobara khol di.', false],
 };
-export default function ActForm({ id, action, onDone }) {
+export default function ActForm({ id, action, onDone, run = act }) {
   const [submit, label, done, time] = COPY[action];
   const [note, setNote] = useState('');
   const [minutes, setMinutes] = useState('');
   async function onSave() {
-    await act(id, action, note, minutes ? Number(minutes) : null);
+    await run(id, action, note, minutes ? Number(minutes) : null);
     toast(done);
     await onDone();
   }
   return (
     <Form onSave={onSave} submit={submit}>
-      <Area label={label} rows={3} maxLength={500} required={['done', 'note', 'reopen'].includes(action)} value={note} onChange={(e) => setNote(e.target.value)} />
+      <Area label={label} rows={3} maxLength={500} required={['done', 'note', 'reopen', 'decline'].includes(action)} value={note} onChange={(e) => setNote(e.target.value)} />
       {time && <TimeField value={minutes} onChange={setMinutes} />}
     </Form>
   );

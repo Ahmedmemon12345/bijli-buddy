@@ -10,10 +10,10 @@ import LiveForm from '../../components/LiveForm.jsx';
 import WorkList from '../../components/WorkList.jsx';
 import { Waiting, useLoad } from '../admin/parts.jsx';
 
-export default function Work({ areaId }) {
+export default function Work({ areaId, staffId }) {
   const { settings } = useData();
   const { data, error, reload } = useLoad(async () => {
-    const [area, complaints] = await Promise.all([fetchArea(areaId), fetchComplaints(areaId)]);
+    const [area, complaints] = await Promise.all([areaId ? fetchArea(areaId) : null, fetchComplaints(staffId)]);
     return { area, complaints };
   }, areaId);
   useLive(reload);
@@ -23,12 +23,12 @@ export default function Work({ areaId }) {
   const count = (test) => num(complaints.filter(test).length);
   return (
     <>
-      <div className="head"><div><h1>{area.name} ka kaam</h1><p className="sub">{settings.full_name.trim() || 'Electrician'}, aapko sirf apne area ki shikayatein nazar aati hain.</p></div>
-        <button className="btn" onClick={() => setOpen(true)}><RadioTower size={19} aria-hidden />Area ka haal batayein</button></div>
-      <AreaLive area={area} />
-      {area.live_status !== 'normal' && !complaints.some(isOpen) && <p className="banner">Koi shikayat khuli nahi. Bijli theek ho gayi ho to area ka haal &quot;mamool par&quot; kar dein.</p>}
+      <div className="head"><div><h1>Mera kaam</h1><p className="sub">{settings.full_name.trim() || 'Electrician'}, {area ? area.name : 'abhi koi area nahi mila'}. Admin jo kaam bhejta hai woh yahan aata hai.</p></div>
+        {area && <button className="btn" onClick={() => setOpen(true)}><RadioTower size={19} aria-hidden />Area ka haal batayein</button>}</div>
+      {area && <AreaLive area={area} />}
+      {area && area.live_status !== 'normal' && !complaints.some(isOpen) && <p className="banner">Aapke paas koi kaam baqi nahi. Bijli theek ho gayi ho to area ka haal &quot;mamool par&quot; kar dein.</p>}
       <dl className="facts panel big">
-        <div><dt>Nayi</dt><dd>{count((c) => c.status === 'new')}</dd></div><div><dt>Kaam jari</dt><dd>{count((c) => ['accepted', 'working'].includes(c.status))}</dd></div>
+        <div className={complaints.some((c) => c.status === 'assigned') ? 'hot' : ''}><dt>Naya kaam</dt><dd>{count((c) => c.status === 'assigned')}</dd></div><div><dt>Jari</dt><dd>{count((c) => ['accepted', 'working'].includes(c.status))}</dd></div>
         <div><dt>Aaj hal hui</dt><dd>{count((c) => c.done_at && todayISO(new Date(c.done_at)) === todayISO())}</dd></div><div><dt>Kul hal hui</dt><dd>{count((c) => c.status === 'done')}</dd></div>
       </dl>
       <WorkList complaints={complaints} reload={reload} />

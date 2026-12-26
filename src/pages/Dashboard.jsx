@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { BellRing, CircleCheck, Circle, OctagonAlert, PiggyBank, Plug, TriangleAlert, ZapOff } from 'lucide-react';
+import { BellRing, ChevronRight, CircleCheck, Circle, LifeBuoy, OctagonAlert, PiggyBank, Plug, TriangleAlert, ZapOff } from 'lucide-react';
 import { billState, calcBill, dueOf, payable, daysBetween, forecast, nextSlab, sortReadings, todayISO, withUnits } from '../lib/calc.js';
 import { fmtDate, fmtMonth, num, num1, rs } from '../lib/format.js';
 import { DAYS, fmtTime, span, upcoming } from '../lib/outage.js';
@@ -9,8 +9,10 @@ import { useData } from '../lib/data.jsx';
 import { Register } from '../components/ui.jsx';
 import ReadingForm from '../components/ReadingForm.jsx';
 import SlabStairs from '../components/SlabStairs.jsx';
-import { AreaLive, ComplaintStatus } from '../components/Complaint.jsx';
+import { AreaLive, ComplaintStatus, Feeder } from '../components/Complaint.jsx';
 import { isOpen } from '../lib/complaints.js';
+import { GUIDE } from '../lib/guide.js';
+import AreaTeam from '../components/AreaTeam.jsx';
 import { Columns } from '../components/Charts.jsx';
 
 function alertsFor({ settings, slabs, bills, last, f, bill, today }) {
@@ -63,15 +65,23 @@ function ThreeSteps({ outages, appliances, settings, slabs }) {
   const tip = savingTips(appliances, settings, slabs)[0];
   const steps = [
     ['/load-shedding', ZapOff, 'Load-shedding',
-      off ? `Band, ${fmtTime(off.end)} tak` : list[0] ? `${DAYS[list[0].start.getDay()]} ${fmtTime(list[0].start)}` : 'Area chunein',
+      off ? `Band, ${fmtTime(off.end)} tak` : list[0] ? `${DAYS[list[0].start.getDay()]} ${fmtTime(list[0].start)}` : settings.area_id ? 'Feeder chunein' : 'Area chunein',
       off ? `${span(off.end - now)} baqi` : list[0] ? `${span(list[0].start - now)} baad bijli jayegi` : 'Schedule aur reminder ke liye'],
     ['/appliances', Plug, 'Machines ka bill', appliances.length ? rs(applianceBill(appliances, settings, slabs).total) : 'Machines likhein', appliances.length ? 'har mahine ka andaza' : 'Mahine ka bill nikalne ke liye'],
     ['/bachat', PiggyBank, 'Sab se bari bachat', tip ? rs(tip.saving) : '–', tip ? tip.title : 'Machines likhne ke baad'],
   ];
   return (
-    <ol className="flow">{steps.map(([to, Icon, title, value, note], i) => (
-      <li key={to}><Link to={to}><Icon size={26} aria-hidden /><span>{i + 1}. {title}</span><b>{value}</b><small>{note}</small></Link></li>))}
+    <ol className="flow">{steps.map(([to, Icon, title, value, note]) => (
+      <li key={to}><Link to={to}><Icon size={26} aria-hidden /><span>{title}</span><b>{value}</b><small>{note}</small></Link></li>))}
     </ol>
+  );
+}
+
+// Masla ho to seedha guide ke us sawal par.
+function Help() {
+  return (
+    <section className="help"><h2><LifeBuoy size={24} aria-hidden />Bijli ka masla hai?</h2>
+      <ul>{GUIDE.start.options.map(([label], i) => <li key={label}><Link to={`/madad?masla=${i}`}>{label}<ChevronRight size={18} aria-hidden /></Link></li>)}</ul></section>
   );
 }
 
@@ -87,7 +97,7 @@ function BudgetBar({ total, budget }) {
 
 export default function Dashboard() {
   const data = useData();
-  const { settings, slabs, readings, bills, notices, areas, complaints } = data;
+  const { settings, slabs, readings, bills, notices, areas, complaints, info } = data;
   const area = areas.find((a) => a.id === settings.area_id);
   const active = complaints.find(isOpen);
   const unread = notices.filter((n) => !n.read_at);
@@ -104,9 +114,10 @@ export default function Dashboard() {
     <>
       <div><h1>Assalam-o-Alaikum{settings.full_name.trim() && `, ${settings.full_name.trim()}`}</h1>
         <p className="sub">{DAYS[new Date().getDay()]}, {fmtDate(today)}. Aapke ghar ki bijli ka hisaab.</p></div>
-      <ThreeSteps {...data} />
       {area && area.live_status !== 'normal' && <AreaLive area={area} />}
-      {active && <Link className="panel open-complaint" to="/shikayat"><span>Aapki shikayat: <b>{active.kind}</b>{active.assigned_name && `, electrician ${active.assigned_name}`}</span><ComplaintStatus status={active.status} /></Link>}
+      {active ? <Link className="panel open-complaint" to="/shikayat"><span className="ticket-top"><span>Aapki shikayat: <b>{active.kind}</b>{active.assigned_name && `, electrician ${active.assigned_name}`}</span><ComplaintStatus status={active.status} /></span><Feeder status={active.status} /></Link> : <Help />}
+      <ThreeSteps {...data} />
+      <AreaTeam info={info} />
       {unread.length > 0 && (
         <p className="notice-call"><BellRing size={24} aria-hidden /><span>Admin ne {rs(unread.at(-1).total)} ke baqi bills ka notice bheja hai.</span><Link className="btn" to={`/notices/${unread.at(-1).id}`}>Notice dekhein</Link></p>
       )}

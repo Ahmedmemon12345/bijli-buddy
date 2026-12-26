@@ -16,7 +16,7 @@ const mark = (v) => { try { localStorage.setItem(KEY, v); } catch { /* private w
 async function notify(title, body) {
   if (canNotify() !== 'granted') return;
   const reg = await navigator.serviceWorker?.getRegistration();
-  const options = { body, icon: '/icon-192.png', tag: 'load-shedding' };
+  const options = { body, icon: `${import.meta.env.BASE_URL}icon-192.png`, tag: 'load-shedding' };
   if (reg) reg.showNotification(title, options);
   else new Notification(title, options);
 }

@@ -46,3 +46,13 @@ export const fetchAllBills = () => fetchPaged(() => supabase.from('bills').selec
 export const fetchAreaOutages = () => fetchPaged(() => supabase.from('outages').select('*').not('area_id', 'is', null).order('start_time').order('id'));
 export const importSchedule = async (rows, source) => must(await supabase.rpc('admin_import_schedule', { p_rows: rows, p_source: source }));
 export const deleteArea = async (id) => must(await supabase.from('areas').delete().eq('id', id));
+
+// Bahar se aayi hui darkhwastein: naya account ya password.
+export const fetchRequests = async () => must(await supabase.from('account_requests').select('*').order('id'));
+export const dropRequest = async (id) => must(await supabase.from('account_requests').delete().eq('id', id));
+export const requestAccount = async (f) => must(await supabase.rpc('request_account', { p_kind: f.kind, p_email: f.email, p_phone: f.phone, p_name: f.name ?? '', p_address: f.address ?? '', p_city: f.city ?? '' }));
+export async function countRequests() {
+  const { count, error } = await supabase.from('account_requests').select('id', { count: 'exact', head: true });
+  if (error) throw error;
+  return count ?? 0;
+}

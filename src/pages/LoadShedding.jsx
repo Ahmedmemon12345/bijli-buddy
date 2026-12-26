@@ -37,7 +37,7 @@ function OwnForm({ onDone }) {
 const BEFORE = /motor|pump|istri|iron|wash|geyser/i;
 
 export default function LoadShedding() {
-  const { settings, areas, outages, appliances, saveSettings, remove } = useData();
+  const { settings, areas, feeders, outages, appliances, saveSettings, remove } = useData();
   const now = useNow();
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState('');
@@ -60,21 +60,26 @@ export default function LoadShedding() {
       <h1>Load-shedding</h1>
       <div className="grid2 pickers">
         <label className="field select"><span>Aapka area</span>
-          <select value={settings.area_id ?? ''} onChange={(e) => set({ area_id: e.target.value ? Number(e.target.value) : null })}>
+          <select value={settings.area_id ?? ''} onChange={(e) => set({ area_id: e.target.value ? Number(e.target.value) : null, feeder: '' })}>
             <option value="">{areas.length ? 'Area chunein' : 'Admin ne abhi koi area nahi dala'}</option>
             {cities.map((c) => <optgroup key={c} label={c || 'Doosre'}>{areas.filter((a) => a.city === c).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</optgroup>)}
           </select></label>
+        {feeders.length > 0 && <label className="field select"><span>Aapka feeder</span>
+          <select value={settings.feeder} onChange={(e) => set({ feeder: e.target.value })}>
+            <option value="">{settings.feeder && !feeders.includes(settings.feeder) ? 'Dobara chunein' : 'Chuna nahi, ya list mein nahi'}</option>
+            {feeders.map((f) => <option key={f}>{f}</option>)}</select>
+          <small>Feeder ka naam bill ke oopar ya KE Live app mein &quot;Power&quot; par likha hota hai</small></label>}
         <label className="field select"><span>Kitni der pehle yaad dilayein</span>
           <select value={settings.remind_minutes} onChange={(e) => set({ remind_minutes: Number(e.target.value) })}>
             {[5, 15, 30, 60].map((m) => <option key={m} value={m}>{m} minute pehle</option>)}<option value={0}>Yaad na dilayein</option>
           </select></label>
       </div>
       {error && <p className="msg bad" role="alert">{error}</p>}
-      {area && <><AreaLive area={area} /><p className="fine">Schedule ke ilawa bijli gayi ho to <Link to="/shikayat">apne area ke electrician ko batayein</Link>.</p></>}
+      {area && <><AreaLive area={area} /><p className="fine">Schedule ke ilawa bijli gayi ho to <Link to="/madad?masla=0">masla hal karein ya shikayat bhejein</Link>.</p></>}
 
       {outages.length === 0 ? (
         <Empty icon={ZapOff} action={<button className="btn" onClick={() => setAdding(true)}><Plus size={19} aria-hidden />Apna waqt likhein</button>}>
-          Apna area chunein. Area list mein na ho to jis waqt aapke ghar bijli jati hai woh khud likh lein.
+          {area && feeders.length > 0 ? 'Oopar apna feeder chunein to uska waqt nazar aayega. Feeder list mein na ho to is schedule mein us ki load-shedding nahi likhi; phir bhi bijli jati ho to waqt khud likh lein.' : 'Apna area chunein. Area list mein na ho to jis waqt aapke ghar bijli jati hai woh khud likh lein.'}
         </Empty>
       ) : (
         <>
@@ -97,7 +102,7 @@ export default function LoadShedding() {
           <section className="panel">
             <h2><Clock size={22} aria-hidden />Hafte ka schedule</h2>
             <WeekBars outages={outages} today={now.getDay()} />
-            <p className="fine">Hafte mein kul {Math.round(weekly / 6) / 10} ghante. {area && <><MapPin size={16} aria-hidden /> {area.name}{area.city && `, ${area.city}`}. {area.source && `Zariya: ${area.source}. `}Aakhri tabdeeli {fmtDate(area.updated_at)}.</>} Asal waqt badal sakta hai.</p>
+            <p className="fine">Hafte mein kul {Math.round(weekly / 6) / 10} ghante. {area && <><MapPin size={16} aria-hidden /> {area.name}{settings.feeder && `, feeder ${settings.feeder}`}{area.city && `, ${area.city}`}. {area.source && `Zariya: ${area.source}. `}Aakhri tabdeeli {fmtDate(area.updated_at)}.</>} Asal waqt badal sakta hai.</p>
           </section>
         </>
       )}

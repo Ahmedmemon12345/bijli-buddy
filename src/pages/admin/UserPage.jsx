@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Bell, Check, Gauge, History, KeyRound, Pencil, Plug, Plus, ReceiptText, Send, Undo2 } from 'lucide-react';
+import { ArrowLeft, Bell, Check, Gauge, History, KeyRound, MessageCircle, Pencil, Plug, Plus, ReceiptText, Send, Undo2 } from 'lucide-react';
 import { fetchHistory, reviewBill, saveUserBill, sendNotice } from '../../lib/admin.js';
 import { applianceUnits, billState, calcBill, dueOf, forecast, payable, todayISO, withUnits } from '../../lib/calc.js';
 import { applianceBill } from '../../lib/savings.js';
@@ -92,6 +92,7 @@ export default function UserPage() {
       {back}
       <div className="head"><h1>{s.full_name || 'Be-naam user'}</h1>
         <div className="head-actions">
+          <Link className="btn quiet" to={`/admin/messages?user=${s.user_id}`}><MessageCircle size={19} aria-hidden />Paigham</Link>
         {id !== mine.user_id && <button className="btn quiet" onClick={() => setOpen({ kind: 'reset' })}><KeyRound size={19} aria-hidden />Password reset</button>}
         <button className="btn" disabled={!late.length} title={late.length ? undefined : 'Koi late bill nahi'} onClick={() => setOpen({ kind: 'notice' })}><Bell size={19} aria-hidden />Notice bhejein</button></div></div>
       <dl className="facts panel">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v || '–'}</dd></div>)}</dl>

@@ -6,9 +6,8 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-rem Packages sirf tab install hote hain jab maujood na hon, taake slow net par bhi app foran khule.
-if not exist node_modules\lucide-react call :install
-if not exist node_modules\vite call :install
+rem Packages is folder ya us se oopar wale folder mein hon to dobara install nahi hote (slow net ke liye).
+if not exist node_modules\vite if not exist ..\node_modules\vite call :install
 echo App tayyar ho rahi hai...
 call npm run build
 if errorlevel 1 (

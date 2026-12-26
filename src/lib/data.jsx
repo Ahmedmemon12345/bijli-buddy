@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase } from './supabase.js';
 import { errText } from './format.js';
+import { fetchInfo, fetchTalk } from './chat.js';
 import { Loading } from '../components/ui.jsx';
 
 const DataContext = createContext(null);
@@ -21,7 +22,7 @@ export async function fetchPaged(query) {
 export async function fetchUserData(userId) {
   const all = (table, orderBy) =>
     fetchPaged(() => supabase.from(table).select('*').eq('user_id', userId).order(orderBy).order('id'));
-  const [settings, slabs, readings, bills, appliances, notices, areas, complaints] = await Promise.all([
+  const [settings, slabs, readings, bills, appliances, notices, areas, complaints, messages, info] = await Promise.all([
     supabase.from('settings').select('*').eq('user_id', userId).single().then(({ data, error }) => {
       if (error) throw error;
       return data;
@@ -30,12 +31,16 @@ export async function fetchUserData(userId) {
     all('appliances', 'name'), all('notices', 'created_at'),
     fetchPaged(() => supabase.from('areas').select('*').order('city').order('name')),
     fetchPaged(() => supabase.from('complaints').select('*, events:complaint_events(*)').eq('user_id', userId).order('id', { ascending: false })),
+    fetchTalk(userId), fetchInfo(),
   ]);
   // Load-shedding: chune hue area ka schedule, aur ghar ka apna.
   const mine = `user_id.eq.${userId}`;
-  const outages = await fetchPaged(() => supabase.from('outages').select('*')
+  const every = await fetchPaged(() => supabase.from('outages').select('*')
     .or(settings.area_id ? `area_id.eq.${settings.area_id},${mine}` : mine).order('start_time').order('id'));
-  return { settings, slabs, readings, bills, appliances, notices, areas, outages, complaints };
+  // Area mein har feeder ka apna waqt hai: user ko sirf apne feeder ka dikhta hai.
+  const feeders = [...new Set(every.map((o) => o.feeder).filter(Boolean))].sort();
+  const outages = every.filter((o) => !o.feeder || o.feeder === settings.feeder);
+  return { settings, feeders, slabs, readings, bills, appliances, notices, areas, outages, complaints, messages, info };
 }
 
 export function DataProvider({ userId, onUnread, children }) {
@@ -59,8 +64,9 @@ export function DataProvider({ userId, onUnread, children }) {
     return () => document.removeEventListener('visibilitychange', back);
   }, [reload]);
 
-  const unread = data?.notices.filter((n) => !n.read_at).length ?? 0;
-  useEffect(() => { onUnread(unread); }, [unread, onUnread]);
+  const notices = data?.notices.filter((n) => !n.read_at).length ?? 0;
+  const talk = data?.messages.filter((m) => m.sender !== 'user' && !m.seen).length ?? 0;
+  useEffect(() => { onUnread({ notices, talk }); }, [notices, talk, onUnread]);
 
   // Har tabdeeli ke baad taza data dobara aata hai.
   const run = async (query) => {
